@@ -1,0 +1,26 @@
+[tools]
+node = "latest"
+pnpm = "latest"
+
+# `mise run <task>` from anywhere under pool/.
+
+[tasks.install]
+description = "Install the node packages (skipped when nothing changed)"
+run = "pnpm install"
+sources = ["package.json", "pnpm-lock.yaml"]
+outputs = ["node_modules/.modules.yaml"]
+
+[tasks.dev]
+description = "Start the game on a local dev server"
+depends = ["install"]
+run = "pnpm dev"
+
+[tasks.build]
+description = "Build the static site into dist/"
+depends = ["install"]
+run = "pnpm build"
+
+[tasks.test]
+description = "Check the physics, rules, opponents and types"
+depends = ["install"]
+run = ["pnpm test", "pnpm check"]

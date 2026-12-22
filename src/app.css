@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Jost Variable", sans-serif;
+  --color-panel: #1b2126;
+  --color-raised: #323c44;
+  --color-paper: #f7eedc;
+  --color-well: #e9dcc0;
+  --color-ink: #2a3440;
+  --color-teal: #1a8576;
+  --color-gold: #e4b354;
+  --color-red: #c93c2d;
+}
+
+@custom-variant short (@media (max-height: 560px) and (min-width: 40rem));
+
+html, body { height: 100%; overflow: hidden; background: #b4e0ea; color: var(--color-ink); overscroll-behavior: none; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--color-teal); outline-offset: 2px; }
+
+/* Cut paper with an ink line round it, like the world behind it. */
+@layer components {
+  .card { background: var(--color-paper); border: 2.5px solid var(--color-ink); border-radius: 14px; box-shadow: 0 4px 0 rgb(42 52 64 / .45); }
+  .well { background: var(--color-well); border: 2px solid var(--color-ink); border-radius: 9px; }
+  .button { background: var(--color-paper); border: 2px solid var(--color-ink); border-radius: 9px; user-select: none; }
+  .button:hover:not(:disabled) { filter: brightness(1.06); }
+  .button:active:not(:disabled) { transform: translateY(1px); }
+  .choice { padding: .55rem .8rem; text-align: left; border: 2px solid rgb(42 52 64 / .3); border-radius: 9px; }
+  .choice:hover:enabled { border-color: var(--color-ink); }
+  .choice:disabled { border-style: dashed; opacity: .65; }
+  .choice[aria-pressed="true"] { background: var(--color-teal); border-color: var(--color-ink); color: #fff; }
+}
