@@ -49,14 +49,14 @@ export interface Params {
 
 const PLAIN: Params = { flat: 0, steps: 0, shade: 0.6, ao: 0.6, skyBands: 0, line: 0, lineTint: 0, grain: 0, blur: 0, gradient: 0, disc: 0, cloud: 0, gloss: 0.3 }
 
-export interface Style { name: string; from: string; palette: PaletteId; params: Params }
+export interface Style { name: string; palette: PaletteId; params: Params }
 
-const style = (name: string, from: string, palette: PaletteId, params: Partial<Params>): Style => ({ name, from, palette, params: { ...PLAIN, ...params } })
+const style = (name: string, palette: PaletteId, params: Partial<Params>): Style => ({ name, palette, params: { ...PLAIN, ...params } })
 
 export const STYLES = {
-  babel: style('Babel', 'Chants of Sennaar', 'noon', { flat: 1, steps: 1, shade: 0.8, ao: 0.25, skyBands: 6, line: 1.1, lineTint: 0.25, gradient: 1, disc: 0.17, grain: 0.18, gloss: 0 }),
-  foxglove: style('Foxglove', 'Tunic', 'foxglove', { flat: 0.45, steps: 0, shade: 0.7, ao: 1, blur: 0.3, cloud: 0.5, gradient: 0.35, gloss: 0.5 }),
-  atlas: style('Atlas', 'Sable, Firewatch and Sennaar', 'dune', { flat: 0.9, steps: 2, shade: 0.55, ao: 0.4, skyBands: 6, line: 0.9, lineTint: 0.65, gradient: 0.6, disc: 0.2, cloud: 0.4, gloss: 0.1 }),
+  babel: style('Babel', 'noon', { flat: 1, steps: 1, shade: 0.8, ao: 0.25, skyBands: 6, line: 1.1, lineTint: 0.25, gradient: 1, disc: 0.17, grain: 0.18, gloss: 0 }),
+  foxglove: style('Foxglove', 'foxglove', { flat: 0.45, steps: 0, shade: 0.7, ao: 1, blur: 0.3, cloud: 0.5, gradient: 0.35, gloss: 0.5 }),
+  atlas: style('Atlas', 'dune', { flat: 0.9, steps: 2, shade: 0.55, ao: 0.4, skyBands: 6, line: 0.9, lineTint: 0.65, gradient: 0.6, disc: 0.2, cloud: 0.4, gloss: 0.1 }),
 } satisfies Record<string, Style>
 
 export type StyleId = keyof typeof STYLES

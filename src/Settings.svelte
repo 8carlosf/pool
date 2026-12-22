@@ -39,7 +39,7 @@
     <details class="mt-5">
       <summary class="cursor-pointer text-sm">Art</summary>
       <div class="my-2 grid gap-1.5">
-        {#each keys(STYLES) as id (id)}<button class="choice text-sm" aria-pressed={look.style === id} onclick={() => pick(id)}>{STYLES[id].name} <span class="opacity-75">{STYLES[id].from}</span></button>{/each}
+        {#each keys(STYLES) as id (id)}<button class="choice text-sm" aria-pressed={look.style === id} onclick={() => pick(id)}>{STYLES[id].name}</button>{/each}
       </div>
       <div class="mb-3 grid grid-cols-3 gap-1.5">
         {#each keys(PALETTES) as id (id)}
