@@ -4,8 +4,8 @@ import type { Guide } from './world/play'
 import type { ViewId } from './render/view'
 import type { GameId, State, Verdict } from './rules'
 
-/** Where relay/ runs. Empty until it is deployed, and then online play is not on offer. */
-export const RELAY = import.meta.env.DEV ? 'ws://localhost:8787' : ''
+/** Where relay/ runs. */
+const RELAY = import.meta.env.DEV ? 'ws://localhost:8787' : 'wss://pool-relay.carlosf.workers.dev'
 
 /** What the host lets both players use. */
 export interface Allowed { guides: Guide[]; cameras: ViewId[] }

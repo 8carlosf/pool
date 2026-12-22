@@ -23,9 +23,9 @@ Practice has demo shots: stop, follow, draw, half-ball, side, swerve, massé and
 
 ## Online
 
-Not live yet: it needs the relay below. The host picks the game and which guides and cameras both players may use, then sends a link. With only one of either allowed, its button is not shown. The host's browser runs the match and has the last word, so the host has to keep the page open. If either player drops out, the match waits: the guest opens the link again, and the host picks Continue last match.
+The host picks the game and which guides and cameras both players may use, then sends a link. With only one of either allowed, its button is not shown. The host's browser runs the match and has the last word, so the host has to keep the page open. If either player drops out, the match waits: the guest opens the link again, and the host picks Continue last match.
 
-`relay/` is a small Cloudflare Worker that passes messages between the two players. It knows nothing about pool, so it only has to be deployed again when `relay/` itself changes. `mise run relay-deploy` deploys it, and its address goes in `RELAY` in `src/net.ts`.
+`relay/` is a small Cloudflare Worker that passes messages between the two players. It knows nothing about pool, so it only has to be deployed again when `relay/` itself changes. `mise run relay-deploy` deploys it. Its address is `RELAY` in `src/net.ts`.
 
 ## Games
 

@@ -2,7 +2,7 @@
   import { LEVELS } from './ai'
   import type { Game } from './game.svelte'
   import Invite from './Invite.svelte'
-  import { invited, RELAY } from './net'
+  import { invited } from './net'
   import { VIEWS } from './render/view'
   import { GAMES, type GameId } from './rules'
   import type { Guide } from './world/play'
@@ -10,7 +10,7 @@
   let { game, onsettings }: { game: Game; onsettings: () => void } = $props()
   const ids = Object.keys(GAMES) as GameId[]
   const alone = $derived(game.setup.game === 'practice')
-  let invite = $state(RELAY ? invited() : null)
+  let invite = $state(invited())
   const decline = () => { game.menu(); history.replaceState(null, '', location.pathname + location.search); invite = null }
 
   /** Adds or takes away one choice. The last one stays. */
@@ -27,7 +27,7 @@
   </button>
 {/snippet}
 
-<svelte:window onhashchange={() => { if (RELAY && !game.link) invite = invited() }} />
+<svelte:window onhashchange={() => { if (!game.link) invite = invited() }} />
 
 <div class="fixed inset-0 overflow-y-auto">
   <main class="card mx-auto my-4 w-[min(46rem,calc(100%-2rem))] p-5 sm:my-[6vh] sm:p-7 min-[1100px]:ml-8 min-[1100px]:w-[39rem]">
@@ -54,13 +54,7 @@
       <div class="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {#each LEVELS as level, i (level.name)}{@render pick(level.name, level.about, game.setup.rival === i, () => (game.setup.rival = i))}{/each}
         {@render pick('A friend', 'Same screen, take turns', game.setup.rival === null, () => (game.setup.rival = null))}
-        {#if RELAY}{@render pick('Play online', 'With a friend, by link', game.online, () => (game.setup.rival = 'online'))}
-        {:else}
-          <button class="choice" disabled>
-            <span class="block leading-tight font-semibold">Play online</span>
-            <span class="block text-sm leading-snug">By link, coming soon</span>
-          </button>
-        {/if}
+        {@render pick('Play online', 'With a friend, by link', game.online, () => (game.setup.rival = 'online'))}
       </div>
     {/if}
 
