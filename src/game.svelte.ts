@@ -29,7 +29,7 @@ const known = (s: Setup): Setup => ({
 const wait = (ms: number) => new Promise(done => setTimeout(done, ms))
 
 export class Game {
-  setup = $state<Setup>(known({ game: 'blackball', rival: 1, frames: 1, guide: 1, sound: SOUND_START, ...saved() }))
+  setup = $state<Setup>(known({ game: 'blackball', rival: 1, frames: 1, guide: 2, sound: SOUND_START, ...saved() }))
   phase = $state<'menu' | 'aim' | 'choose' | 'think' | 'roll' | 'over'>('menu')
   state = $state.raw<State>(newState('blackball'))
   touch = $state<Touch>(neutral(true))

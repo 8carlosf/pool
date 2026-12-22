@@ -149,3 +149,19 @@ test('the full guide points where the red, or the white off a cushion, really go
   expect(Math.cos(off(0))).toBeLessThan(0)
   expect(Math.abs(off(0.4) - off(-0.4))).toBeGreaterThan(0.2)
 })
+
+test('a ball that has stopped does not keep its spin for the next shot', () => {
+  equip(true)
+  const balls = [ball(0, -0.5, 0), ball(1, 0.5, 0.3)]
+  hit(balls[0], 0, 1, 0.5)
+  const { paths } = simulate(balls), spins = paths.get(0)!.map(p => p[5])
+  expect(balls[0].wy).toBe(0)
+  // It dies down on the way, never holding still.
+  expect(spins[Math.floor(spins.length / 2)]).toBeLessThan(spins[1])
+  // A ball left spinning on the spot slows down while the others are still going.
+  const top = ball(2, 0, -0.3)
+  top.wy = 20
+  hit(balls[0], 0, 2)
+  const spun = simulate([balls[0], top]).paths.get(2)!
+  expect(Math.abs(spun[spun.length - 1][5])).toBeLessThan(1)
+})

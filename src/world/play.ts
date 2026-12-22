@@ -182,7 +182,8 @@ export class Play {
       run.at.set(n, i)
       const mesh = this.meshes[n], a = path[i], b = path[i + 1] ?? a, gone = run.shot.events.find(e => e.a === n && (e.type === 'pot' || e.type === 'off')), fall = gone ? run.time - gone.t : -1
       const t = (run.time - a[2]) / (b[2] - a[2] || 1), k = fall > 0 && gone!.type === 'off' ? t : Math.min(1, t)
-      const wx = a[4], wy = a[5], wz = a[6], w = Math.hypot(wx, wy, wz)
+      // Spin left over when the shot ends fades out instead of stopping dead.
+      const left = Math.max(0, Math.min(1, 1 - (run.time - b[2]) / 0.3)), wx = a[4] * left, wy = a[5] * left, wz = a[6] * left, w = Math.hypot(wx, wy, wz)
       if (w > 1e-6) mesh.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(vec(wx / w, wy / w, wz / w), w * step))
       mesh.position.set(a[0] + (b[0] - a[0]) * k, R + a[3] + (b[3] - a[3]) * Math.min(1, t), a[1] + (b[1] - a[1]) * k)
       if (fall > 0) { mesh.position.y -= 5 * fall ** 2; mesh.visible = mesh.position.y > (gone!.type === 'off' ? -0.75 : -0.07) }

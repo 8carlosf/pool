@@ -8,7 +8,7 @@ export const SOUNDS = {
 }
 /** fx and airLevel are volumes from 0 to 1. The rest are choices out of SOUNDS. */
 export interface SoundSettings { fx: number; airLevel: number; balls: keyof typeof SOUNDS.balls; pots: keyof typeof SOUNDS.pots; air: keyof typeof SOUNDS.air }
-export const SOUND_START: SoundSettings = { fx: 0.8, airLevel: 0.5, balls: 'wood', pots: 'thumb', air: 'sea' }
+export const SOUND_START: SoundSettings = { fx: 0.8, airLevel: 0.25, balls: 'wood', pots: 'thumb', air: 'sea' }
 
 export class Sound {
   private context: AudioContext | null = null

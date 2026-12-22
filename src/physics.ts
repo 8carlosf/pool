@@ -166,7 +166,7 @@ export function simulate(balls: Ball[], tMax = 40): Shot {
     const n = near ? Math.ceil(dt / CONTACT_DT) : 1, h = dt / n, from = t
     for (let k = 1; k <= n; k++) {
       t = from + k * h
-      for (const b of live) if (moving(b)) cloth(b, h)
+      for (const b of live) if (moving(b) || b.wy) cloth(b, h)
       for (const [a, b, key] of check) {
         if (a.potted || b.potted) continue
         const v = Math.hypot(a.vx - b.vx, a.vz - b.vz)
@@ -189,5 +189,7 @@ export function simulate(balls: Ball[], tMax = 40): Shot {
     }
     if (t >= sample || events.length > seen) { sample = t + 0.01; for (const b of live) if (!b.potted) paths.get(b.n)!.push(point(b, t)) }
   }
+  // Once nothing rolls the shot is over. A ball still turning on the spot changes nothing, so nobody waits for it.
+  for (const b of live) b.wy = 0
   return { paths, events }
 }
