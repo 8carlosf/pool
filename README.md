@@ -11,9 +11,11 @@ mise run test    # physics, rules and opponent tests, and type checks
 mise run relay   # the relay for online play, on this machine
 ```
 
+The game can be installed from the browser's menu, and after the first visit it opens and plays without a connection. Only online play needs one.
+
 ## Playing
 
-Drag to turn the aim (slowly for a fine turn), or tap where you want to aim. The left and right arrow keys turn it finely, and Shift makes them finer still. In the Above view, dragging turns the cue round the white. The right button moves the camera in every view, and so do two fingers in Above and Room. In the Player view, dragging up and down or scrolling raises and lowers your eye. The bar at the bottom sets the angle of the cue, where it hits the white, and the power. Space or Shoot plays the shot; pressing again speeds up the roll. V changes the view. The guide button goes from off to basic (where the white goes and what it meets) to full (a short line for what happens next).
+Drag to turn the aim (slowly for a fine turn), or tap where you want to aim. The left and right arrow keys turn it finely, and Shift makes them finer still. In the Above view, dragging turns the cue round the white. The right button moves the camera in every view, and so do two fingers in Above and Room. In the Player view, dragging up and down or scrolling raises and lowers your eye. The bar at the bottom, or the controls at both sides on a phone held sideways, sets the angle of the cue, where it hits the white, and the power. Space or Shoot plays the shot; pressing again speeds up the roll. V changes the view. The guide button goes from off to basic (where the white goes and what it meets) to full (a short line for what happens next).
 
 The controls go back to neutral after every shot. A faint mark shows where that player had them last time.
 
@@ -43,6 +45,7 @@ British games and Practice use a seven-foot table with 2 inch balls and tight po
 - `src/ai.ts` picks shots for the computer by trying them on the real physics. It runs in a worker.
 - `src/game.svelte.ts` runs a match: turns, controls, opponents and sounds.
 - `src/net.ts` is the line to the other player of an online match, and the messages they exchange.
+- `src/offline.js` is the service worker that keeps a copy of the game.
 - `src/world` builds the table, the balls and the island out of roles such as `cloth` or `leafA`, never colours.
 - `src/render/looks.ts` holds the palettes and styles, and `src/render/shaders.ts` paints them.
 

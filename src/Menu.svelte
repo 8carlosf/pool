@@ -3,6 +3,7 @@
   import type { Game } from './game.svelte'
   import Invite from './Invite.svelte'
   import { invited } from './net'
+  import { online } from 'svelte/reactivity/window'
   import { VIEWS } from './render/view'
   import { GAMES, type GameId } from './rules'
   import type { Guide } from './world/play'
@@ -80,7 +81,7 @@
         </div>
       {/if}
       {#if game.resumable}<button class="button ml-auto px-6 py-3 text-lg font-semibold" onclick={() => { game.sound.start(); game.resume() }}>Continue last match</button>{/if}
-      <button class="button {game.resumable ? '' : 'ml-auto'} bg-red px-10 py-3 text-xl font-semibold text-white" onclick={() => { game.sound.start(); game.start() }}>{game.online ? 'Invite' : 'Play'}</button>
+      <button class="button {game.resumable ? '' : 'ml-auto'} bg-red px-10 py-3 text-xl font-semibold text-white disabled:opacity-45" disabled={game.online && online.current === false} onclick={() => { game.sound.start(); game.start() }}>{!game.online ? 'Play' : online.current === false ? 'No connection' : 'Invite'}</button>
     </div>
     {/if}
     <button class="mt-5 text-sm underline opacity-70" onclick={onsettings}>Settings</button>

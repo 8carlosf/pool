@@ -1,0 +1,14 @@
+{
+  "name": "Pool",
+  "short_name": "Pool",
+  "description": "A drawn pool game with accurate physics",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#b4e0ea",
+  "theme_color": "#b4e0ea",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

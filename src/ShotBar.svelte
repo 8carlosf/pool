@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { MediaQuery } from 'svelte/reactivity'
   import { MAX_LIFT, MISCUE, type Game, type Touch } from './game.svelte'
 
   let { game }: { game: Game } = $props()
@@ -24,8 +25,12 @@
   // The control zooms in on the middle of the ball: the dashed ring is as far out as a tip can hit without slipping.
   const RING = 40, zoom = RING / MISCUE
   const touchAt = (x: number, y: number) => game.set({ side: (x - 0.5) * 100 / zoom, top: (0.5 - y) * 100 / zoom })
-  const power = (x: number) => game.set({ power: x })
+  /** A phone on its side has the controls left and right of the table, and an upright power bar. */
+  const flanked = new MediaQuery('(max-height: 560px) and (min-width: 40rem)')
+  const power = (x: number, y: number) => game.set({ power: flanked.current ? 1 - y : x })
 
+  /** One tap on an arrow, in radians: under a millimetre at the far end of a seven-foot table. */
+  const FINE = 0.0005
   let timer: ReturnType<typeof setInterval> | undefined
   /** Turns the aim a little, and keeps going while the button is held. */
   function nudge(by: number) {
@@ -38,8 +43,8 @@
 
 <svelte:window onpointerup={stop} onpointercancel={stop} />
 
-<section class="card pointer-events-auto flex items-stretch gap-2 p-2 sm:gap-3 " aria-label="Shot controls">
-  <div class="well relative w-20 touch-none sm:w-24 {dim}" {@attach drag(swing)} role="slider" tabindex="0" aria-label="Cue angle" aria-valuemin="0" aria-valuemax={deg(MAX_LIFT)} aria-valuenow={deg(game.lift)} aria-valuetext="{deg(game.lift)} degrees"
+<section class="bar {flanked.current ? 'flanked' : 'card pointer-events-auto p-2'}" aria-label="Shot controls">
+  <div style:grid-area="lift" class="well relative w-20 touch-none max-[22rem]:w-15 sm:w-24 {dim}" {@attach drag(swing)} role="slider" tabindex="0" aria-label="Cue angle" aria-valuemin="0" aria-valuemax={deg(MAX_LIFT)} aria-valuenow={deg(game.lift)} aria-valuetext="{deg(game.lift)} degrees"
     onkeydown={keys({ ArrowUp: () => game.set({ lift: game.lift + 0.05 }), ArrowDown: () => game.set({ lift: game.touch.lift - 0.05 }) })}>
     <svg viewBox="0 0 100 100" class="h-full w-full">
       <path d="M 14 84 A 72 72 0 0 1 86 12" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3" />
@@ -52,7 +57,7 @@
     </svg>
   </div>
 
-  <div class="relative aspect-square w-20 shrink-0 touch-none rounded-full sm:w-24 {dim}" {@attach drag(touchAt)} role="slider" tabindex="0" aria-label="Where the cue hits the white" aria-valuenow={Math.round(game.touch.side * 100)} aria-valuemin={-50} aria-valuemax={50}
+  <div style:grid-area="tip" class="relative aspect-square w-20 shrink-0 self-center touch-none rounded-full max-[22rem]:w-15 sm:w-24 {dim}" {@attach drag(touchAt)} role="slider" tabindex="0" aria-label="Where the cue hits the white" aria-valuenow={Math.round(game.touch.side * 100)} aria-valuemin={-50} aria-valuemax={50}
     aria-valuetext="{Math.round(Math.abs(game.touch.side) * 100)} {game.touch.side < 0 ? 'left' : 'right'}, {Math.round(Math.abs(game.touch.top) * 100)} {game.touch.top < 0 ? 'low' : 'high'}"
     onkeydown={keys({ ArrowUp: () => game.set({ top: game.touch.top + 0.05 }), ArrowDown: () => game.set({ top: game.touch.top - 0.05 }), ArrowLeft: () => game.set({ side: game.touch.side - 0.05 }), ArrowRight: () => game.set({ side: game.touch.side + 0.05 }) })}
     ondblclick={() => game.set({ side: 0, top: 0 })}>
@@ -65,18 +70,28 @@
     </svg>
   </div>
 
-  <div class="flex min-w-0 flex-1 flex-col justify-between gap-1.5">
-    <div class="well relative h-10 touch-none overflow-hidden sm:h-12 {dim}" {@attach drag(power)} role="slider" tabindex="0" aria-label="Power" aria-valuemin="10" aria-valuemax="100" aria-valuenow={Math.round(game.touch.power * 100)}
+    <div style:grid-area="power" class="well relative touch-none overflow-hidden {flanked.current ? '' : 'h-10 sm:h-12'} {dim}" {@attach drag(power)} role="slider" tabindex="0" aria-label="Power" aria-valuemin="10" aria-valuemax="100" aria-valuenow={Math.round(game.touch.power * 100)}
       onkeydown={keys({ ArrowRight: () => game.set({ power: game.touch.power + 0.02 }), ArrowLeft: () => game.set({ power: game.touch.power - 0.02 }) })}>
-      <div class="absolute inset-y-0 left-0 border-r-3 border-ink" style:width="{game.touch.power * 100}%" style:background="linear-gradient(90deg, var(--color-teal), var(--color-gold) {55 / game.touch.power}%, var(--color-red) {100 / game.touch.power}%)"></div>
-      {#each [10, 20, 30, 40, 50, 60, 70, 80, 90] as n (n)}<i class="absolute bottom-0 w-0.5 bg-ink/40 {n % 20 ? 'h-1.5' : 'h-3'}" style:left="{n}%"></i>{/each}
-      {#if mark}<i class="absolute top-0 h-full w-1 bg-ink/25" style:left="calc({mark.power * 100}% - 2px)"></i>{/if}
+      {#if flanked.current}
+        <div class="absolute inset-x-0 bottom-0 border-t-3 border-ink" style:height="{game.touch.power * 100}%" style:background="linear-gradient(0deg, var(--color-teal), var(--color-gold) {55 / game.touch.power}%, var(--color-red) {100 / game.touch.power}%)"></div>
+        {#if mark}<i class="absolute left-0 h-1 w-full bg-ink/25" style:bottom="calc({mark.power * 100}% - 2px)"></i>{/if}
+      {:else}
+        <div class="absolute inset-y-0 left-0 border-r-3 border-ink" style:width="{game.touch.power * 100}%" style:background="linear-gradient(90deg, var(--color-teal), var(--color-gold) {55 / game.touch.power}%, var(--color-red) {100 / game.touch.power}%)"></div>
+        {#each [10, 20, 30, 40, 50, 60, 70, 80, 90] as n (n)}<i class="absolute bottom-0 w-0.5 bg-ink/40 {n % 20 ? 'h-1.5' : 'h-3'}" style:left="{n}%"></i>{/each}
+        {#if mark}<i class="absolute top-0 h-full w-1 bg-ink/25" style:left="calc({mark.power * 100}% - 2px)"></i>{/if}
+      {/if}
       <span class="absolute top-1 right-1 rounded bg-paper/85 px-1 text-sm font-semibold">{Math.round(game.touch.power * 100)}</span>
     </div>
-    <div class="flex gap-1.5">
-      <button class="button px-3 text-lg disabled:opacity-45" disabled={!live} title="Aim a little left" aria-label="Aim a little left" onpointerdown={() => nudge(-0.0015)} onkeydown={keys({ Enter: () => game.turn(-0.0015) })}>‹</button>
-      <button class="button px-3 text-lg disabled:opacity-45" disabled={!live} title="Aim a little right" aria-label="Aim a little right" onpointerdown={() => nudge(0.0015)} onkeydown={keys({ Enter: () => game.turn(0.0015) })}>›</button>
-      <button class="button flex-1 bg-red text-lg font-semibold text-white disabled:opacity-45" disabled={!live && game.phase !== 'roll'} onclick={() => game.shoot()}>{game.phase === 'roll' ? 'Speed up' : 'Shoot'}</button>
+    <div class="flex gap-1.5" style:grid-area="nudge">
+      <button class="button px-3 text-lg disabled:opacity-45" disabled={!live} title="Aim a little left" aria-label="Aim a little left" onpointerdown={() => nudge(-FINE)} onkeydown={keys({ Enter: () => game.turn(-FINE) })}>‹</button>
+      <button class="button px-3 text-lg disabled:opacity-45" disabled={!live} title="Aim a little right" aria-label="Aim a little right" onpointerdown={() => nudge(FINE)} onkeydown={keys({ Enter: () => game.turn(FINE) })}>›</button>
     </div>
-  </div>
+      <button style:grid-area="shoot" class="button bg-red whitespace-nowrap {game.phase === 'roll' ? 'text-base' : 'text-lg'} font-semibold text-white disabled:opacity-45" disabled={!live && game.phase !== 'roll'} onclick={() => game.shoot()}>{game.phase === 'roll' ? 'Speed up' : 'Shoot'}</button>
 </section>
+
+<style>
+  .bar { display: grid; gap: 6px 8px; grid-template: "lift tip power power" 1fr "lift tip nudge shoot" auto / auto auto auto 1fr; }
+  .flanked { position: fixed; inset: auto 12px 12px; gap: 8px; pointer-events: none; grid-template: "lift . power" auto "tip . power" auto "nudge . shoot" 44px / 88px 1fr 88px; }
+  .flanked > * { pointer-events: auto; width: 88px; }
+  .flanked :global(button) { flex: 1; line-height: 1.1; }
+</style>

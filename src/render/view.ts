@@ -173,11 +173,11 @@ export class View {
   private pose(): { eye: THREE.Vector3; at: THREE.Vector3; fov: number } {
     const { balls: [white], plan: { angle }, rolling } = this.play, x = Math.cos(angle + this.walked), z = Math.sin(angle + this.walked), h = this.stance, size = HALF_L / 1.27
     switch (this.viewId) {
-      case 'wide': return { eye: vec(2.3, 1.45, 3.8), at: vec(-0.25, 0.3, -0.75), fov: 43 }
+      case 'wide': return this.flanked ? { eye: vec(1.75, 1.3, 2.75), at: vec(-0.1, 0.15, -0.4), fov: 43 } : { eye: vec(2.3, 1.45, 3.8), at: vec(-0.25, 0.3, -0.75), fov: 43 }
       case 'above': {
-        if (this.camera.aspect > 1) return { eye: vec(0, 4.1 * size, 0.01), at: vec(0, 0, 0), fov: 37 }
-        // On an upright screen the table stands upright too, as large as fits between the controls.
-        const tall = Math.max(5, 2 / this.camera.aspect) * this.camera.zoom
+        if (this.camera.aspect > 1) return { eye: vec(0, (this.flanked ? 3.2 : 4.1) * size, 0.01), at: vec(0, 0, 0), fov: 37 }
+        // On an upright screen the table stands upright too, as large as fits. The names and the controls take 235 pixels.
+        const { clientHeight: h } = this.canvas, tall = Math.max(2.8 * h / (h - 235), 1.75 / this.camera.aspect) * this.camera.zoom
         return { eye: vec(-0.01, 4.1 * size, 0), at: vec(0, 0, 0), fov: 2 * Math.atan(tall / 8.2) * 180 / Math.PI }
       }
     }
@@ -185,7 +185,7 @@ export class View {
     const back = 0.75 + 0.75 * h, up = 0.2 + 0.85 * h, ahead = 0.75 - 0.3 * h
     if (rolling) {
       // Backs away and rises until the whole table fits between the controls, and never moves in.
-      const tilt = 0.5 + 0.25 * h, c = Math.cos(tilt), s = Math.sin(tilt), lens = Math.tan(21 * Math.PI / 180) / this.camera.zoom, wide = 0.92 * lens * this.camera.aspect, tall = 0.65 * lens
+      const tilt = 0.5 + 0.25 * h, c = Math.cos(tilt), s = Math.sin(tilt), lens = Math.tan(21 * Math.PI / 180) / this.camera.zoom, wide = (this.flanked ? 0.68 : 0.92) * lens * this.camera.aspect, tall = (this.flanked ? 0.8 : 0.65) * lens
       const far = Math.max((back + 0.3 - white.x * x - white.z * z) / c, ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => {
         const px = i * (HALF_L + 0.12), pz = j * (HALF_W + 0.12), along = px * x + pz * z
         return Math.max(Math.abs(pz * x - px * z) / wide, Math.abs(along * s) / tall) - along * c
@@ -247,6 +247,9 @@ export class View {
     this.resize()
   }
 
+  /** A phone on its side: the controls stand left and right of the table. */
+  private get flanked() { return this.canvas.clientHeight <= 560 && this.canvas.clientWidth >= 640 }
+
   private resize() {
     const { clientWidth: w, clientHeight: h } = this.canvas, px = Math.min(devicePixelRatio, 2) * this.detail
     this.renderer.setPixelRatio(px)
@@ -256,8 +259,8 @@ export class View {
     this.shared.uSize.value.set(W, H)
     this.shared.uPx.value = px
     this.camera.aspect = w / h
-    // Narrow windows widen the lens instead of cropping the table.
-    this.camera.zoom = Math.min(1, w / h / 1.45)
+    // Narrow windows widen the lens instead of cropping the table. On an upright phone that would make the balls tiny, so there it widens less.
+    this.camera.zoom = Math.min(1, w / h / (w < 640 ? 0.95 : 1.45))
     this.camera.setViewOffset(w, h, -w * this.right, h * this.lift, w, h)
     if (this.viewId === 'above') this.goal = this.pose()
   }

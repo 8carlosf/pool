@@ -39,7 +39,7 @@
   $effect(() => view?.setDay(game.day, !playing))
   let shown = false
   $effect(() => { view?.setView(playing && game.phase !== 'over' ? camera : 'wide', !shown); shown = !!view })
-  $effect(() => view?.setLift(!playing ? 0 : (camera === 'player' ? 0.07 : 0.1) + (height < 560 ? 0.13 : 0), !playing && width >= 1100 ? 0.23 : 0))
+  $effect(() => view?.setLift(!playing ? 0 : height <= 560 && width >= 640 ? (camera === 'above' ? -0.065 : -0.04) : camera === 'player' ? 0.07 : width < height ? 0.055 : 0.1, !playing && width >= 1100 ? 0.23 : 0))
 
   // ---------- pointer: drag to aim or look around, tap to aim at a spot, drag the white when it is in hand ----------
   let held: { x: number; y: number; since: number; far: number; white: boolean; look: boolean } | null = null
@@ -131,7 +131,7 @@
 {#snippet player(p: 0 | 1)}
   {const now = $derived(game.onNow(p))}
   {const turn = $derived(game.state.turn === p && game.phase !== 'over')}
-  <div class="card min-w-0 px-3 py-1.5 sm:min-w-44 {turn ? '' : 'text-ink/65'} {p ? 'text-right' : ''}" aria-current={turn}>
+  <div class="card min-w-0 px-3 py-1.5 sm:min-w-44 short:min-w-0 {turn ? '' : 'text-ink/65'} {p ? 'text-right' : ''}" aria-current={turn}>
     <div class="flex items-baseline gap-2 {p ? 'flex-row-reverse' : ''}">
       <span class="truncate text-lg leading-tight font-semibold">{game.names[p]}</span>
       {#if game.setup.frames > 1}<span class="rounded bg-ink px-1.5 text-sm font-semibold text-paper">{game.frames[p]}</span>{/if}
@@ -153,15 +153,15 @@
 {:else}
   <header class="pointer-events-none fixed inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
     {@render player(0)}
-    <div class="min-w-0 text-center max-sm:order-last max-sm:w-full short:order-last short:w-full short:text-left" aria-live="polite">
+    <div class="min-w-0 text-center max-sm:order-last max-sm:w-full short:order-last short:w-full short:pt-1" aria-live="polite">
       {#if say || help}<p class="card inline-block max-w-md px-4 py-1.5 leading-snug max-sm:text-sm"><span class="font-semibold">{say}</span>{#if say && help}<br />{/if}{help}</p>{/if}
       {#if game.choosing}
-        <div class="pointer-events-auto mt-2 flex justify-center gap-2 short:justify-start">
+        <div class="pointer-events-auto mt-2 flex justify-center gap-2">
           <button class="button bg-red px-4 py-1.5 font-semibold text-white" onclick={() => game.answer(true)}>Play it</button>
           <button class="button px-4 py-1.5 font-semibold" onclick={() => game.answer(false)}>{game.state.offer === 'pass' ? 'Pass it back' : 'Break again'}</button>
         </div>
       {/if}
-      {#if game.link && !game.linked}<div class="card pointer-events-auto mx-auto mt-2 max-w-md px-4 py-2 text-left short:mx-0"><Invite {game} /></div>{/if}
+      {#if game.link && !game.linked}<div class="card pointer-events-auto mx-auto mt-2 max-w-md px-4 py-2 text-left"><Invite {game} /></div>{/if}
     </div>
     {#if game.setup.game === 'practice'}<span></span>{:else}{@render player(1)}{/if}
   </header>
@@ -181,11 +181,11 @@
 
   <footer class="pointer-events-none fixed inset-x-3 bottom-3 mx-auto max-w-3xl">
     {#if demos && game.setup.game === 'practice' && !game.tour}
-      <div class="mb-1.5 flex flex-wrap justify-center gap-1.5 text-sm" role="group" aria-label="Demo shots">
+      <div class="mb-1.5 flex flex-wrap justify-center gap-1.5 text-sm short:mx-24" role="group" aria-label="Demo shots">
         {#each DEMOS as demo (demo.name)}<button class="button pointer-events-auto px-3 py-1" onclick={() => { game.sound.start(); void game.demo(demo) }}>{demo.name}</button>{/each}
       </div>
     {/if}
-    <div class="mb-2 flex flex-wrap justify-center gap-1.5 text-sm">
+    <div class="mb-2 flex flex-wrap justify-center gap-1.5 text-sm short:fixed short:top-3 {game.setup.game === 'practice' ? 'short:right-3' : 'short:inset-x-0'}">
       <button class="button pointer-events-auto px-2 py-1" title="Menu" aria-label="Menu" onclick={() => game.menu()}>{@render icon('M3 5.5h14M3 10h14M3 14.5h14')}</button>
       {#if views.length > 1}<div class="button pointer-events-auto flex overflow-hidden" role="group" aria-label="Camera">
         {#each views as [id, name] (id)}<button class="px-2.5 py-1 {camera === id ? 'bg-ink text-paper' : ''}" title="{name} camera" aria-label={name} aria-pressed={camera === id} onclick={() => (wanted = id)}>{@render icon(CAMERAS[id])}</button>{/each}
