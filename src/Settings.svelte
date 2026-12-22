@@ -23,7 +23,7 @@
   <label class="mb-2 block text-sm">{label}<input class="block w-full accent-teal" type="range" min="0" {max} {step} {value} oninput={e => set(+e.currentTarget.value)} onchange={done} /></label>
 {/snippet}
 
-<section class="card fixed inset-y-3 right-3 z-10 flex w-72 flex-col p-4" aria-label="Settings">
+<section class="card fixed top-(--top) right-(--right) bottom-(--bottom) z-10 flex w-72 flex-col p-4" aria-label="Settings">
   <div class="mb-3 flex items-center justify-between"><h2 class="text-2xl font-semibold">Settings</h2><button class="button px-3 py-1" onclick={onclose}>Close</button></div>
   <div class="-mr-2 min-h-0 flex-1 overflow-y-auto pr-2">
     {#each VOLUMES as [key, label] (key)}{@render range(label, game.setup.sound[key], 1, 0.05, v => game.setSound({ [key]: v }), () => key === 'fx' && game.sound.click(3))}{/each}

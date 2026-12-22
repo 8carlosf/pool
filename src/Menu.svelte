@@ -30,7 +30,7 @@
 
 <svelte:window onhashchange={() => { if (!game.link) invite = invited() }} />
 
-<div class="fixed inset-0 overflow-y-auto">
+<div class="fixed inset-0 overflow-y-auto pt-[calc(var(--top)-12px)] pr-[calc(var(--right)-12px)] pb-[calc(var(--bottom)-12px)] pl-[calc(var(--left)-12px)]">
   <main class="card mx-auto my-4 w-[min(46rem,calc(100%-2rem))] p-5 sm:my-[6vh] sm:p-7 min-[1100px]:ml-8 min-[1100px]:w-[39rem]">
     <h1 class="mb-4 text-4xl font-semibold">Pool</h1>
 

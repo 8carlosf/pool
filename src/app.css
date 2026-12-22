@@ -14,6 +14,16 @@
 
 @custom-variant short (@media (max-height: 560px) and (min-width: 40rem));
 
+/* How far the controls stay from each edge: clear of a notch, round corners and the home bar. Registered as lengths, so the camera can read them. */
+@property --top { syntax: "<length>"; inherits: true; initial-value: 12px; }
+@property --bottom { syntax: "<length>"; inherits: true; initial-value: 12px; }
+:root {
+  --top: max(12px, env(safe-area-inset-top));
+  --bottom: max(12px, env(safe-area-inset-bottom) - 8px);
+  --left: max(12px, env(safe-area-inset-left) - 8px);
+  --right: max(12px, env(safe-area-inset-right) - 8px);
+}
+
 html, body { height: 100%; overflow: hidden; background: #b4e0ea; color: var(--color-ink); overscroll-behavior: none; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }

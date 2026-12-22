@@ -50,6 +50,8 @@ export class View {
   /** How quickly the camera follows. It sets off gently after a shot. */
   private pace = 9
   private lift = 0
+  /** What the controls keep clear at the top and the bottom of the screen, in pixels. */
+  private edge = [12, 12]
   private right = 0
   /** The nine-foot table, then the British one. */
   private tables: THREE.Object3D[]
@@ -176,8 +178,8 @@ export class View {
       case 'wide': return this.flanked ? { eye: vec(1.75, 1.3, 2.75), at: vec(-0.1, 0.15, -0.4), fov: 43 } : { eye: vec(2.3, 1.45, 3.8), at: vec(-0.25, 0.3, -0.75), fov: 43 }
       case 'above': {
         if (this.camera.aspect > 1) return { eye: vec(0, (this.flanked ? 3.2 : 4.1) * size, 0.01), at: vec(0, 0, 0), fov: 37 }
-        // On an upright screen the table stands upright too, as large as fits. The names and the controls take 235 pixels.
-        const { clientHeight: h } = this.canvas, tall = Math.max(2.8 * h / (h - 235), 1.75 / this.camera.aspect) * this.camera.zoom
+        // On an upright screen the table stands upright too, as large as fits. The names and the controls take 211 pixels, and stay clear of the edges.
+        const { clientHeight: h } = this.canvas, tall = Math.max(2.8 * h / (h - 211 - this.edge[0] - this.edge[1]), 1.75 / this.camera.aspect) * this.camera.zoom
         return { eye: vec(-0.01, 4.1 * size, 0), at: vec(0, 0, 0), fov: 2 * Math.atan(tall / 8.2) * 180 / Math.PI }
       }
     }
@@ -261,7 +263,9 @@ export class View {
     this.camera.aspect = w / h
     // Narrow windows widen the lens instead of cropping the table. On an upright phone that would make the balls tiny, so there it widens less.
     this.camera.zoom = Math.min(1, w / h / (w < 640 ? 0.95 : 1.45))
-    this.camera.setViewOffset(w, h, -w * this.right, h * this.lift, w, h)
+    const css = getComputedStyle(document.documentElement)
+    this.edge = ['--top', '--bottom'].map(name => parseFloat(css.getPropertyValue(name)) || 12)
+    this.camera.setViewOffset(w, h, -w * this.right, h * this.lift + (this.edge[1] - this.edge[0]) / 2, w, h)
     if (this.viewId === 'above') this.goal = this.pose()
   }
 

@@ -35,6 +35,10 @@
   })
 
   const playing = $derived(game.phase !== 'menu')
+  // A phone's browser gives the whole screen to a match. Where it can't (iPhone), installing the game does that.
+  $effect(() => {
+    if (playing && Math.min(screen.width, screen.height) < 640 && matchMedia('(pointer: coarse) and (display-mode: browser)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {})
+  })
   $effect(() => view?.setLook(look))
   $effect(() => view?.setDay(game.day, !playing))
   let shown = false
@@ -104,7 +108,8 @@
   /** Eight teeth round a hole. */
   const GEAR = 'M' + Array.from({ length: 32 }, (_, i) => { const a = (i - 0.5) * Math.PI / 16, r = i % 4 < 2 ? 8.4 : 6; return `${(10 + r * Math.cos(a)).toFixed(1)} ${(10 + r * Math.sin(a)).toFixed(1)}` }).join('L') + 'ZM12.5 10a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0'
 
-  // A new turn starts behind the cue.  $effect(() => { if (game.mine) view?.walk() })
+  // A new turn starts behind the cue.
+  $effect(() => { if (game.mine) view?.walk() })
 
   const say = $derived(game.message || (game.phase === 'think' ? `${game.names[1]} is thinking` : ''))
   const help = $derived(game.note ? game.note : !game.mine ? '' : game.state.inHand ? game.setup.game === 'practice' ? '' : 'Drag the white to place it' : game.state.call !== null ? 'Tap a pocket to change the call' : '')
@@ -151,7 +156,7 @@
 {:else if !playing}
   <Menu {game} onsettings={() => (settings = true)} />
 {:else}
-  <header class="pointer-events-none fixed inset-x-3 top-3 flex flex-wrap items-start justify-between gap-2">
+  <header class="pointer-events-none fixed top-(--top) right-(--right) left-(--left) flex flex-wrap items-start justify-between gap-2">
     {@render player(0)}
     <div class="min-w-0 text-center max-sm:order-last max-sm:w-full short:order-last short:w-full short:pt-1" aria-live="polite">
       {#if say || help}<p class="card inline-block max-w-md px-4 py-1.5 leading-snug max-sm:text-sm"><span class="font-semibold">{say}</span>{#if say && help}<br />{/if}{help}</p>{/if}
@@ -179,13 +184,13 @@
     </div>
   {/if}
 
-  <footer class="pointer-events-none fixed inset-x-3 bottom-3 mx-auto max-w-3xl">
+  <footer class="pointer-events-none fixed right-(--right) bottom-(--bottom) left-(--left) mx-auto max-w-3xl">
     {#if demos && game.setup.game === 'practice' && !game.tour}
       <div class="mb-1.5 flex flex-wrap justify-center gap-1.5 text-sm short:mx-24" role="group" aria-label="Demo shots">
         {#each DEMOS as demo (demo.name)}<button class="button pointer-events-auto px-3 py-1" onclick={() => { game.sound.start(); void game.demo(demo) }}>{demo.name}</button>{/each}
       </div>
     {/if}
-    <div class="mb-2 flex flex-wrap justify-center gap-1.5 text-sm short:fixed short:top-3 {game.setup.game === 'practice' ? 'short:right-3' : 'short:inset-x-0'}">
+    <div class="mb-2 flex flex-wrap justify-center gap-1.5 text-sm short:fixed short:top-(--top) {game.setup.game === 'practice' ? 'short:right-(--right)' : 'short:inset-x-0'}">
       <button class="button pointer-events-auto px-2 py-1" title="Menu" aria-label="Menu" onclick={() => game.menu()}>{@render icon('M3 5.5h14M3 10h14M3 14.5h14')}</button>
       {#if views.length > 1}<div class="button pointer-events-auto flex overflow-hidden" role="group" aria-label="Camera">
         {#each views as [id, name] (id)}<button class="px-2.5 py-1 {camera === id ? 'bg-ink text-paper' : ''}" title="{name} camera" aria-label={name} aria-pressed={camera === id} onclick={() => (wanted = id)}>{@render icon(CAMERAS[id])}</button>{/each}

@@ -91,7 +91,7 @@
 
 <style>
   .bar { display: grid; gap: 6px 8px; grid-template: "lift tip power power" 1fr "lift tip nudge shoot" auto / auto auto auto 1fr; }
-  .flanked { position: fixed; inset: auto 12px 12px; gap: 8px; pointer-events: none; grid-template: "lift . power" auto "tip . power" auto "nudge . shoot" 44px / 88px 1fr 88px; }
+  .flanked { position: fixed; inset: auto var(--right) var(--bottom) var(--left); gap: 8px; pointer-events: none; grid-template: "lift . power" auto "tip . power" auto "nudge . shoot" 44px / 88px 1fr 88px; }
   .flanked > * { pointer-events: auto; width: 88px; }
   .flanked :global(button) { flex: 1; line-height: 1.1; }
 </style>
