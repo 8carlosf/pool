@@ -1,6 +1,6 @@
 # Pool
 
-A pool game for the browser, live at **https://8carlosf.github.io/pool/**: accurate physics, a drawn island to play on, computer opponents and two players on one screen.
+A pool game for the browser, live at **https://8carlosf.github.io/pool/**: accurate physics, a drawn island to play on, computer opponents, and two players on one screen or online.
 
 ![A shot in British 8-ball](docs/play.jpg)
 
@@ -8,6 +8,7 @@ A pool game for the browser, live at **https://8carlosf.github.io/pool/**: accur
 mise run dev     # install if needed, then start the development server
 mise run build   # install if needed, then build the static site in dist/
 mise run test    # physics, rules and opponent tests, and type checks
+mise run relay   # the relay for online play, on this machine
 ```
 
 ## Playing
@@ -19,6 +20,12 @@ The controls go back to neutral after every shot. A faint mark shows where that 
 A match is remembered before every shot, so it can be continued from the menu after closing the page.
 
 Practice has demo shots: stop, follow, draw, half-ball, side, swerve, massé and jump. Same shot again puts the balls back with the controls as they were, ready to change.
+
+## Online
+
+Not live yet: it needs the relay below. The host picks the game and which guides and cameras both players may use, then sends a link. With only one of either allowed, its button is not shown. The host's browser runs the match and has the last word, so the host has to keep the page open. If either player drops out, the match waits: the guest opens the link again, and the host picks Continue last match.
+
+`relay/` is a small Cloudflare Worker that passes messages between the two players. It knows nothing about pool, so it only has to be deployed again when `relay/` itself changes. `mise run relay-deploy` deploys it, and its address goes in `RELAY` in `src/net.ts`.
 
 ## Games
 
@@ -35,6 +42,7 @@ British games and Practice use a seven-foot table with 2 inch balls and tight po
 - `src/rules.ts` judges a finished shot and says what happens next.
 - `src/ai.ts` picks shots for the computer by trying them on the real physics. It runs in a worker.
 - `src/game.svelte.ts` runs a match: turns, controls, opponents and sounds.
+- `src/net.ts` is the line to the other player of an online match, and the messages they exchange.
 - `src/world` builds the table, the balls and the island out of roles such as `cloth` or `leafA`, never colours.
 - `src/render/looks.ts` holds the palettes and styles, and `src/render/shaders.ts` paints them.
 

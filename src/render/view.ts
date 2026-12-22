@@ -10,6 +10,7 @@ import { PALETTES, type Look, type PaletteId, type Params, type Role } from './l
 import { aoFragment, finishFragment, screenVertex, shadowFragment, shadowVertex, styleFragment, surfaceFragment, surfaceVertex } from './shaders'
 
 export type ViewId = 'wide' | 'player' | 'above'
+export const VIEWS: [ViewId, string][] = [['player', 'Player'], ['above', 'Above'], ['wide', 'Room']]
 
 const GLOSS: Partial<Record<Role, number>> = { metal: 0.6, wood: 0.35, sea: 0.5, accent: 0.2, trim: 0.15 }
 const SECOND: Partial<Record<Role, Role | 'sun'>> = { floor: 'floor2', ground: 'ground2', line: 'line2', sea: 'trim', leafC: 'ground2' }
@@ -35,6 +36,10 @@ export class View {
   })
   private shadowMaterial: THREE.ShaderMaterial
   private farStale = true
+  private day = 0
+  private menu = true
+  private pull = 0
+  private sun = 0
   private viewId: ViewId = 'player'
   /** Where the camera is heading. Null once it is there and the player may orbit it. */
   private goal: { eye: THREE.Vector3; at: THREE.Vector3; fov: number } | null = null
@@ -42,11 +47,14 @@ export class View {
   private stance = 0.35
   /** How far round the white the player has walked for a look, in radians. */
   private walked = 0
+  /** How quickly the camera follows. It sets off gently after a shot. */
+  private pace = 9
   private lift = 0
   private right = 0
   /** The nine-foot table, then the British one. */
   private tables: THREE.Object3D[]
   private held = false
+  private watching = false
   /** Share of the full resolution. Drops when the machine cannot keep up. */
   private detail = 1
   private slow = 0
@@ -107,7 +115,7 @@ export class View {
     if (this.viewId !== 'player') this.goal = this.pose()
   }
 
-  setLook({ palette, params, sun }: Look) { this.setPalette(palette); this.setParams(params); this.setSun(sun) }
+  setLook({ palette, params }: Look) { this.setPalette(palette); this.setParams(params) }
 
   private setPalette(id: PaletteId) {
     const c = PALETTES[id].colours
@@ -126,14 +134,26 @@ export class View {
     this.shared.uSoft.value = rest.steps ? 0.5 : 1.4
   }
 
-  /** 0 is morning light from the left, 1 is evening light from the right. */
-  private setSun(t: number) {
-    const a = (0.95 - 0.9 * t) * Math.PI, high = 0.5 + 0.5 * Math.sin(Math.PI * t)
-    this.style.uSunDir.value.set(Math.cos(a), high, 0.35 + 0.35 * Math.sin(a)).normalize()
-    this.farStale = true
+  /** How far through the day it is, from 0 to 1. The sun drifts there. In the menu it is drawn where the menu's view can see it. */
+  setDay(day: number, menu: boolean) { this.day = day; this.menu = menu }
+
+  /** Seen from the breaking end, the sun starts over the far right corner and heads for the near right one. It never gets low, so shadows stay short. */
+  private moveSun(dt: number) {
+    // A new rack brings the morning back. Otherwise the sun never turns round, even when a ball goes back on its spot.
+    const to = this.day ? Math.max(this.day, this.sun) : 0, rate = this.day ? 0.5 : 2
+    // Following a follower makes it set off as gently as it stops.
+    this.pull = THREE.MathUtils.damp(this.pull, to, rate, dt)
+    const sun = THREE.MathUtils.damp(this.sun, this.pull, rate, dt)
+    if (Math.abs(sun - this.sun) > 1e-6) { this.sun = sun; this.farStale = true }
+    const corner = Math.atan2(HALF_W, HALF_L), a = corner + (Math.PI - 2 * corner) * this.sun, high = 0.62 + 0.33 * Math.sin(Math.PI * this.sun)
+    this.style.uSunDir.value.set(Math.cos(a) * Math.cos(high), Math.sin(high), Math.sin(a) * Math.cos(high))
+    // Drawn lower than the light comes from, or it would never be in the picture.
+    if (this.menu) this.style.uDiscDir.value.set(-0.62, 0.2, -1)
+    else this.style.uDiscDir.value.set(Math.cos(a), 0.17, Math.sin(a))
   }
 
   setView(id: ViewId, jump = false) {
+    if (id !== this.viewId) this.pace = 9
     this.viewId = id
     this.walk()
     // From above, dragging turns the cue, so the view takes the right button or two fingers.
@@ -151,7 +171,7 @@ export class View {
   stand(by: number) { this.stance = THREE.MathUtils.clamp(this.stance + by, 0, 1) }
 
   private pose(): { eye: THREE.Vector3; at: THREE.Vector3; fov: number } {
-    const { balls: [white], plan: { angle }, busy } = this.play, x = Math.cos(angle + this.walked), z = Math.sin(angle + this.walked), h = this.stance, size = HALF_L / 1.27
+    const { balls: [white], plan: { angle }, rolling } = this.play, x = Math.cos(angle + this.walked), z = Math.sin(angle + this.walked), h = this.stance, size = HALF_L / 1.27
     switch (this.viewId) {
       case 'wide': return { eye: vec(2.3, 1.45, 3.8), at: vec(-0.25, 0.3, -0.75), fov: 43 }
       case 'above': {
@@ -161,8 +181,17 @@ export class View {
         return { eye: vec(-0.01, 4.1 * size, 0), at: vec(0, 0, 0), fov: 2 * Math.atan(tall / 8.2) * 180 / Math.PI }
       }
     }
-    // Straight behind the white, so the middle of the screen is the line of the shot. Steps back to watch once it is played.
-    const back = 0.75 + 0.75 * h + (busy ? 0.35 : 0), up = 0.2 + 0.85 * h + (busy ? 0.25 : 0), ahead = 0.75 - 0.3 * h
+    // Straight behind the white, so the middle of the screen is the line of the shot.
+    const back = 0.75 + 0.75 * h, up = 0.2 + 0.85 * h, ahead = 0.75 - 0.3 * h
+    if (rolling) {
+      // Backs away and rises until the whole table fits between the controls, and never moves in.
+      const tilt = 0.5 + 0.25 * h, c = Math.cos(tilt), s = Math.sin(tilt), lens = Math.tan(21 * Math.PI / 180) / this.camera.zoom, wide = 0.92 * lens * this.camera.aspect, tall = 0.65 * lens
+      const far = Math.max((back + 0.3 - white.x * x - white.z * z) / c, ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([i, j]) => {
+        const px = i * (HALF_L + 0.12), pz = j * (HALF_W + 0.12), along = px * x + pz * z
+        return Math.max(Math.abs(pz * x - px * z) / wide, Math.abs(along * s) / tall) - along * c
+      }))
+      return { eye: vec(-x * c * far, s * far, -z * c * far), at: vec(0, 0, 0), fov: 42 }
+    }
     return { eye: vec(white.x - x * back, up, white.z - z * back), at: vec(white.x + x * ahead, 0.02, white.z + z * ahead), fov: 42 }
   }
 
@@ -171,7 +200,12 @@ export class View {
     // While balls roll the player's camera keeps the place it had when the shot was hit.
     if (this.viewId === 'player') this.goal = this.pose()
     if (this.controls.enabled = !this.goal && this.viewId !== 'player') { this.controls.update(); return }
-    const { eye, at, fov } = this.goal!, k = 1 - Math.exp(-dt * 9)
+    // Drifts off when a shot is played, and settles behind the next one without a rush.
+    const { rolling } = this.play
+    if (rolling !== this.watching) this.pace = 0
+    this.watching = rolling
+    this.pace = rolling && this.viewId === 'player' ? Math.min(1.3, this.pace + dt * 1.5) : Math.min(9, this.pace + dt * 4)
+    const { eye, at, fov } = this.goal!, k = 1 - Math.exp(-dt * this.pace)
     // Swing round the table instead of cutting across it.
     const swing = this.swing.setFromVector3(vec(0, 0, 0).subVectors(this.camera.position, this.controls.target)), to = new THREE.Spherical().setFromVector3(vec(0, 0, 0).subVectors(eye, at)), turn = to.theta - swing.theta
     swing.set(swing.radius + (to.radius - swing.radius) * k, swing.phi + (to.phi - swing.phi) * k, swing.theta + Math.atan2(Math.sin(turn), Math.cos(turn)) * k)
@@ -236,6 +270,7 @@ export class View {
     if (this.renderer.domElement.width !== Math.floor(clientWidth * this.shared.uPx.value) || this.renderer.domElement.height !== Math.floor(clientHeight * this.shared.uPx.value)) this.resize()
     this.shared.uTime.value = seconds
     this.play.update(dt)
+    this.moveSun(dt)
     this.glide(dt)
     this.camera.updateMatrixWorld()
     this.finish.uFocus.value = this.camera.position.distanceTo(this.controls.target)

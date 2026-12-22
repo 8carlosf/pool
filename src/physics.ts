@@ -29,7 +29,8 @@ let SEGMENTS: [Corner, Corner][], STIFF: number
 export function equip(british: boolean) {
   [R, HALF_L, HALF_W] = british ? [0.0254, 0.915, 0.4575] : [0.028575, 1.27, 0.635]
   // Phenolic resin: Hertz stiffness over mass, which falls as balls get bigger.
-  STIFF = 5.2e8 / 0.17 * (R / 0.028575) ** -2.5
+  const size = R / 0.028575
+  STIFF = 5.2e8 / 0.17 / (size * size * Math.sqrt(size))
   // k shrinks the pockets. The mouths are 86 mm and 115 mm wide at the corners.
   const k = british ? 0.75 : 1, l = HALF_L, w = HALF_W, depth = 0.05
   POCKETS = [-1, 1].flatMap(sz => [
@@ -76,6 +77,17 @@ export function lowestLift(balls: Ball[], angle: number) {
   return lift
 }
 
+// Browsers round Math.hypot, Math.exp and ** differently, and a break turns the last digit into another shot.
+// From the moment the white moves, only arithmetic and Math.sqrt are used, so both players of an online match see the same.
+const length = (x: number, y: number, z = 0) => Math.sqrt(x * x + y * y + z * z)
+/** Within a few millionths, for the friction between balls. */
+function exp(x: number) {
+  const y = x / 1024
+  let e = 1 + y + y * y / 2
+  for (let i = 0; i < 10; i++) e *= e
+  return e
+}
+
 const moving = (b: Ball) => b.vx || b.vz || b.wx || b.wz || b.y || b.vy
 
 function fly(b: Ball, dt: number) {
@@ -87,12 +99,12 @@ function fly(b: Ball, dt: number) {
 
 function cloth(b: Ball, dt: number) {
   if (b.y || b.vy) return fly(b, dt)
-  const ux = b.vx + R * b.wz, uz = b.vz - R * b.wx, u = Math.hypot(ux, uz)
+  const ux = b.vx + R * b.wz, uz = b.vz - R * b.wx, u = length(ux, uz)
   if (u > 3.5 * SLIDE * G * dt) {
     const ax = -SLIDE * G * ux / u, az = -SLIDE * G * uz / u, k = 2.5 / R * dt
     b.vx += ax * dt; b.vz += az * dt; b.wx -= k * az; b.wz += k * ax
   } else {
-    const v = Math.hypot(b.vx, b.vz), f = v && Math.max(0, 1 - ROLL * G * dt / v)
+    const v = length(b.vx, b.vz), f = v && Math.max(0, 1 - ROLL * G * dt / v)
     b.vx *= f; b.vz *= f; b.wx = b.vz / R; b.wz = -b.vx / R
   }
   b.wy -= Math.sign(b.wy) * Math.min(Math.abs(b.wy), SPIN_DECAY * dt)
@@ -104,13 +116,13 @@ function collide(a: Ball, b: Ball, dt: number) {
   const dx = b.x - a.x, dz = b.z - a.z, dy = b.y - a.y, d2 = dx * dx + dy * dy + dz * dz
   if (d2 >= 4 * R * R) return false
   const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, nz = dz / d, vn = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny + (a.vz - b.vz) * nz
-  const jn = STIFF * (2 * R - d) ** 1.5 * Math.max(0, 1 + DAMP * vn) * dt
+  const jn = STIFF * (2 * R - d) * Math.sqrt(2 * R - d) * Math.max(0, 1 + DAMP * vn) * dt
   // Slip of the two surfaces at the contact.
   const wx = a.wx + b.wx, wy = a.wy + b.wy, wz = a.wz + b.wz
   const sx = a.vx - b.vx - vn * nx + R * (wy * nz - wz * ny), sy = a.vy - b.vy - vn * ny + R * (wz * nx - wx * nz), sz = a.vz - b.vz - vn * nz + R * (wx * ny - wy * nx)
-  const s = Math.hypot(sx, sy, sz)
+  const s = length(sx, sy, sz)
   if (s > 1e-9) {
-    const j = Math.min((0.01 + 0.108 * Math.exp(-1.088 * s)) * jn, s / 7) / s, k = 2.5 / R * j
+    const j = Math.min((0.01 + 0.108 * exp(-1.088 * s)) * jn, s / 7) / s, k = 2.5 / R * j
     a.vx -= j * sx; a.vz -= j * sz; b.vx += j * sx; b.vz += j * sz
     for (const o of [a, b]) { o.wx -= k * (ny * sz - nz * sy); o.wy -= k * (nz * sx - nx * sz); o.wz -= k * (nx * sy - ny * sx) }
   }
@@ -126,12 +138,12 @@ function cushion(b: Ball) {
   for (const [[ax, az], [bx, bz]] of SEGMENTS) {
     const ex = bx - ax, ez = bz - az
     const t = Math.min(1, Math.max(0, ((b.x - ax) * ex + (b.z - az) * ez) / (ex * ex + ez * ez)))
-    const dx = ax + t * ex - b.x, dz = az + t * ez - b.z, d = Math.hypot(dx, dz)
+    const dx = ax + t * ex - b.x, dz = az + t * ez - b.z, d = length(dx, dz)
     const nx = dx / d, nz = dz / d, vn = b.vx * nx + b.vz * nz
     if (d >= R || vn <= 0) continue
     // Along the rail, with n and up making a right-handed frame.
     const tx = nz, tz = -nx, vt = b.vx * tx + b.vz * tz, wn = b.wx * nx + b.wz * nz, wt = b.wx * tx + b.wz * tz
-    const sn = vn * NOSE + R * wt, st = -vt - R * b.wy * NOSE_COS + R * wn * NOSE, slip = Math.hypot(sn, st)
+    const sn = vn * NOSE + R * wt, st = -vt - R * b.wy * NOSE_COS + R * wn * NOSE, slip = length(sn, st)
     const push = (1 + E_RAIL) * vn * NOSE_COS, grip = slip && Math.min(slip / 3.5, MU_RAIL * push) / slip
     const pn = -grip * sn * NOSE - push * NOSE_COS, pt = grip * st, up = grip * sn * NOSE_COS - push * NOSE, k = 2.5 / R
     const dn = -k * pt * NOSE, dt = k * (pn * NOSE - up * NOSE_COS)
@@ -143,7 +155,7 @@ function cushion(b: Ball) {
 }
 
 const closing = (a: Ball, b: Ball, dt: number) => {
-  const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz)
+  const dx = b.x - a.x, dz = b.z - a.z, d = length(dx, dz)
   if (d < 2 * R) return true
   const v = ((a.vx - b.vx) * dx + (a.vz - b.vz) * dz) / d
   return v > 0 && d < 2 * R + 2 * v * dt + 1e-5
@@ -156,33 +168,33 @@ export function simulate(balls: Ball[], tMax = 40): Shot {
   let t = 0, sample = 0.01
   while (t < tMax) {
     let fastest = 0
-    for (const b of live) if (moving(b)) fastest = Math.max(fastest, Math.hypot(b.vx, b.vz), 1e-3)
+    for (const b of live) if (moving(b)) fastest = Math.max(fastest, length(b.vx, b.vz), 1e-3)
     if (!fastest) break
     // No ball moves more than a millimetre in one step.
     const dt = Math.min(5e-4, 1e-3 / fastest, tMax - t), seen = events.length
     const near = pairs.some(([a, b]) => !a.potted && !b.potted && (moving(a) || moving(b)) && closing(a, b, dt))
     // A ball set moving inside this step can reach its neighbours too, so a contact step checks every pair within reach.
-    const reach = (2 * R + 2 * fastest * dt + 1e-4) ** 2, check = near ? pairs.filter(([a, b]) => !a.potted && !b.potted && (a.x - b.x) ** 2 + (a.z - b.z) ** 2 < reach) : []
+    const reach = 2 * R + 2 * fastest * dt + 1e-4, check = near ? pairs.filter(([a, b]) => !a.potted && !b.potted && length(a.x - b.x, a.z - b.z) < reach) : []
     const n = near ? Math.ceil(dt / CONTACT_DT) : 1, h = dt / n, from = t
     for (let k = 1; k <= n; k++) {
       t = from + k * h
       for (const b of live) if (moving(b) || b.wy) cloth(b, h)
       for (const [a, b, key] of check) {
         if (a.potted || b.potted) continue
-        const v = Math.hypot(a.vx - b.vx, a.vz - b.vz)
+        const v = length(a.vx - b.vx, a.vz - b.vz)
         if (!collide(a, b, h)) touching.delete(key)
         else if (!touching.has(key)) { touching.add(key); events.push({ t, type: 'ball', a: a.n, b: b.n, v }) }
       }
       for (const a of live) {
         if (a.potted || !moving(a)) continue
         const hit = cushion(a), gone = (type: 'pot' | 'off', pocket?: number) => {
-          events.push({ t, type, a: a.n, v: Math.hypot(a.vx, a.vz), pocket })
+          events.push({ t, type, a: a.n, v: length(a.vx, a.vz), pocket })
           paths.get(a.n)!.push(point(a, t))
           Object.assign(a, { potted: true, y: 0, vx: 0, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 })
         }
         if (hit) events.push({ t, type: 'rail', a: a.n, v: hit })
         // Every pocket starts at least this far out.
-        const pocket = Math.abs(a.z) > HALF_W - 0.031 && a.y < R ? POCKETS.findIndex(p => Math.hypot(p.x - a.x, p.z - a.z) < p.r) : -1
+        const pocket = Math.abs(a.z) > HALF_W - 0.031 && a.y < R ? POCKETS.findIndex(p => length(p.x - a.x, p.z - a.z) < p.r) : -1
         if (pocket >= 0) gone('pot', pocket)
         else if (Math.abs(a.x) > HALF_L + 0.03 || Math.abs(a.z) > HALF_W + 0.03) gone('off')
       }

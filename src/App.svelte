@@ -3,16 +3,18 @@
   import { DEMOS } from './demos'
   import { Game } from './game.svelte'
   import Menu from './Menu.svelte'
+  import Invite from './Invite.svelte'
   import { startLook, type Look } from './render/looks'
-  import { View, type ViewId } from './render/view'
+  import { View, VIEWS, type ViewId } from './render/view'
   import { GAMES } from './rules'
   import Settings from './Settings.svelte'
   import ShotBar from './ShotBar.svelte'
 
-  const VIEWS: [ViewId, string][] = [['player', 'Player'], ['above', 'Above'], ['wide', 'Room']]
   const game = new Game()
   let look = $state.raw<Look>(startLook('babel'))
-  let camera = $state<ViewId>('player')
+  let wanted = $state<ViewId>('player')
+  const views = $derived(game.online ? VIEWS.filter(([id]) => game.setup.allowed.cameras.includes(id)) : VIEWS)
+  const camera = $derived(views.some(([id]) => id === wanted) ? wanted : views[0][0])
   let settings = $state(false)
   let demos = $state(false)
   let failed = $state(false)
@@ -34,6 +36,7 @@
 
   const playing = $derived(game.phase !== 'menu')
   $effect(() => view?.setLook(look))
+  $effect(() => view?.setDay(game.day, !playing))
   let shown = false
   $effect(() => { view?.setView(playing && game.phase !== 'over' ? camera : 'wide', !shown); shown = !!view })
   $effect(() => view?.setLift(!playing ? 0 : (camera === 'player' ? 0.07 : 0.1) + (height < 560 ? 0.13 : 0), !playing && width >= 1100 ? 0.23 : 0))
@@ -84,13 +87,24 @@
     else if (e.key === 'ArrowUp') game.set({ power: game.touch.power + 0.02 })
     else if (e.key === 'ArrowDown') game.set({ power: game.touch.power - 0.02 })
     else if (e.key === ' ' && !(e.target instanceof HTMLButtonElement)) game.shoot()
-    else if (e.key === 'v') camera = VIEWS[(VIEWS.findIndex(([id]) => id === camera) + 1) % VIEWS.length][0]
+    else if (e.key === 'v') wanted = views[(views.findIndex(([id]) => id === camera) + 1) % views.length][0]
     else return
     e.preventDefault()
   }
 
-  // A new turn starts behind the cue.
-  $effect(() => { if (game.mine) view?.walk() })
+  const ring = (x: number, y: number, r: number) => `M${x + r} ${y}a${r} ${r} 0 1 1${-2 * r} 0a${r} ${r} 0 1 1${2 * r} 0`
+  /** The table as each camera sees it: along the cue, from the top, from across the room. */
+  const CAMERAS: Record<ViewId, string> = {
+    player: 'M6 2.5h8l4.5 13.5h-4.5M5.5 16h-4L6 2.5M10 7h.01M10 11v8',
+    above: 'M6 1.5h8a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2h-8a2 2 0 0 1-2-2v-13a2 2 0 0 1 2-2ZM7.5 5h.01M12.5 5h.01M7.5 10h.01M12.5 10h.01M7.5 15h.01M12.5 15h.01',
+    wide: 'M1.5 8l10-4 7 3.5-9.5 5ZM9 12.5v5.5M2.5 8.5v5M17.5 8v5',
+  }
+  /** The white, then the line to what it meets, then where that goes. */
+  const GUIDES = [['off', ring(10, 16.5, 2.3)], ['basic', `${ring(10, 16.5, 2.3)}M10 12.8v-2.6${ring(10, 6, 2.3)}`], ['full', `${ring(7, 16.5, 2.3)}M7 12.8v-2.6${ring(7, 6, 2.3)}M10.5 4l6-3`]]
+  /** Eight teeth round a hole. */
+  const GEAR = 'M' + Array.from({ length: 32 }, (_, i) => { const a = (i - 0.5) * Math.PI / 16, r = i % 4 < 2 ? 8.4 : 6; return `${(10 + r * Math.cos(a)).toFixed(1)} ${(10 + r * Math.sin(a)).toFixed(1)}` }).join('L') + 'ZM12.5 10a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0'
+
+  // A new turn starts behind the cue.  $effect(() => { if (game.mine) view?.walk() })
 
   const say = $derived(game.message || (game.phase === 'think' ? `${game.names[1]} is thinking` : ''))
   const help = $derived(game.note ? game.note : !game.mine ? '' : game.state.inHand ? game.setup.game === 'practice' ? '' : 'Drag the white to place it' : game.state.call !== null ? 'Tap a pocket to change the call' : '')
@@ -109,6 +123,10 @@
 <canvas bind:this={canvas} class="fixed inset-0 h-full w-full touch-none" aria-label="The pool table. Drag to aim, or tap where you want to aim."
   onpointerdowncapture={down} onpointermove={move} onpointerup={up} onpointercancel={drop}
   onwheel={e => { if (camera === 'player') view?.stand(e.deltaY * 0.001) }}></canvas>
+
+{#snippet icon(d: string)}
+  <svg viewBox="0 0 20 20" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path {d} /></svg>
+{/snippet}
 
 {#snippet player(p: 0 | 1)}
   {const now = $derived(game.onNow(p))}
@@ -137,12 +155,13 @@
     {@render player(0)}
     <div class="min-w-0 text-center max-sm:order-last max-sm:w-full short:order-last short:w-full short:text-left" aria-live="polite">
       {#if say || help}<p class="card inline-block max-w-md px-4 py-1.5 leading-snug max-sm:text-sm"><span class="font-semibold">{say}</span>{#if say && help}<br />{/if}{help}</p>{/if}
-      {#if game.phase === 'choose'}
+      {#if game.choosing}
         <div class="pointer-events-auto mt-2 flex justify-center gap-2 short:justify-start">
           <button class="button bg-red px-4 py-1.5 font-semibold text-white" onclick={() => game.answer(true)}>Play it</button>
           <button class="button px-4 py-1.5 font-semibold" onclick={() => game.answer(false)}>{game.state.offer === 'pass' ? 'Pass it back' : 'Break again'}</button>
         </div>
       {/if}
+      {#if game.link && !game.linked}<div class="card pointer-events-auto mx-auto mt-2 max-w-md px-4 py-2 text-left short:mx-0"><Invite {game} /></div>{/if}
     </div>
     {#if game.setup.game === 'practice'}<span></span>{:else}{@render player(1)}{/if}
   </header>
@@ -167,14 +186,14 @@
       </div>
     {/if}
     <div class="mb-2 flex flex-wrap justify-center gap-1.5 text-sm">
-      <button class="button pointer-events-auto px-3 py-1" onclick={() => game.menu()}>Menu</button>
-      <div class="button pointer-events-auto flex overflow-hidden" role="group" aria-label="Camera">
-        {#each VIEWS as [id, name] (id)}<button class="px-3 py-1 {camera === id ? 'bg-ink text-paper' : ''}" aria-pressed={camera === id} onclick={() => (camera = id)}>{name}</button>{/each}
-      </div>
+      <button class="button pointer-events-auto px-2 py-1" title="Menu" aria-label="Menu" onclick={() => game.menu()}>{@render icon('M3 5.5h14M3 10h14M3 14.5h14')}</button>
+      {#if views.length > 1}<div class="button pointer-events-auto flex overflow-hidden" role="group" aria-label="Camera">
+        {#each views as [id, name] (id)}<button class="px-2.5 py-1 {camera === id ? 'bg-ink text-paper' : ''}" title="{name} camera" aria-label={name} aria-pressed={camera === id} onclick={() => (wanted = id)}>{@render icon(CAMERAS[id])}</button>{/each}
+      </div>{/if}
       {#if game.mine && game.state.push}<button class="button pointer-events-auto px-3 py-1 {game.state.push === 'on' ? 'bg-teal text-white' : ''}" aria-pressed={game.state.push === 'on'} onclick={() => game.togglePush()}>Push out</button>{/if}
       {#if game.setup.game === 'practice' && !game.tour}<button class="button pointer-events-auto px-3 py-1 {demos ? 'bg-ink text-paper' : ''}" aria-expanded={demos} onclick={() => (demos = !demos)}>Demo shots</button><button class="button pointer-events-auto px-3 py-1 disabled:opacity-45" disabled={!game.last || !game.mine} onclick={() => game.again()}>Same shot again</button>{/if}
-      <button class="button pointer-events-auto px-3 py-1" onclick={() => game.nextGuide()}>Guide {['off', 'basic', 'full'][game.setup.guide]}</button>
-      <button class="button pointer-events-auto px-3 py-1" aria-expanded={settings} onclick={() => (settings = !settings)}>Settings</button>
+      {#if game.guides.length > 1}{const [level, drawing] = $derived(GUIDES[game.guide])}<button class="button pointer-events-auto px-2 py-1" title="Guide {level}" aria-label="Guide {level}" onclick={() => game.nextGuide()}>{@render icon(drawing)}</button>{/if}
+      <button class="button pointer-events-auto px-2 py-1" title="Settings" aria-label="Settings" aria-expanded={settings} onclick={() => (settings = !settings)}>{@render icon(GEAR)}</button>
     </div>
     {#if game.phase !== 'over'}<ShotBar {game} />{/if}
   </footer>

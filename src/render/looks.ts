@@ -62,5 +62,5 @@ export const STYLES = {
 export type StyleId = keyof typeof STYLES
 
 /** Everything the art settings can change, as it is copied and shared. */
-export interface Look { style: StyleId; palette: PaletteId; sun: number; params: Params }
-export const startLook = (style: StyleId): Look => ({ style, palette: STYLES[style].palette, sun: 0.3, params: { ...STYLES[style].params } })
+export interface Look { style: StyleId; palette: PaletteId; params: Params }
+export const startLook = (style: StyleId): Look => ({ style, palette: STYLES[style].palette, params: { ...STYLES[style].params } })

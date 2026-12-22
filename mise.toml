@@ -24,3 +24,13 @@ run = "pnpm build"
 description = "Check the physics, rules, opponents and types"
 depends = ["install"]
 run = ["pnpm test", "pnpm check"]
+
+[tasks.relay]
+description = "Run the relay for online play on this machine, next to `mise run dev`"
+dir = "relay"
+run = "pnpm --allow-build=esbuild --allow-build=workerd dlx wrangler@4.176.1 dev --port 8787"
+
+[tasks.relay-deploy]
+description = "Put the relay on Cloudflare (once, or after changing relay/)"
+dir = "relay"
+run = "pnpm --allow-build=esbuild --allow-build=workerd dlx wrangler@4.176.1 deploy"

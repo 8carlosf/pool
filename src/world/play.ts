@@ -69,7 +69,7 @@ export class Play {
   private call: THREE.Object3D
   /** How fast a shot is played back. */
   rate = 1
-  private running: { shot: Shot; time: number; at: Map<number, number>; next: number; end: number; onEvent: (e: Contact) => void; onDone: (shot: Shot) => void } | null = null
+  private running: { shot: Shot; time: number; at: Map<number, number>; next: number; end: number; onEvent: (e: Contact) => void; onDone: () => void } | null = null
 
   constructor(material: (role: Role) => THREE.Material, ballMaterial: (map: THREE.Texture, id: number) => THREE.Material, faint: THREE.Material) {
     // Built for a ball of radius 1, then scaled to the ones in play.
@@ -90,6 +90,8 @@ export class Play {
   }
 
   get busy() { return !!this.running }
+  /** Whether the cue has hit the white. */
+  get rolling() { return !!this.running && this.running.time > 0 }
 
   /** Puts the balls where the game says they are. Balls that have not moved keep the way they face. */
   lay(balls: Ball[], british: boolean, baulk: number, fresh: boolean) {
@@ -152,16 +154,22 @@ export class Play {
     this.cue.quaternion.setFromUnitVectors(vec(0, 1, 0), dir)
   }
 
-  /** Plays the planned shot. onDone gets it once everything has stopped. */
-  shoot(onEvent: (e: Contact) => void, onDone: (shot: Shot) => void) {
+  /** The white just after the cue has hit it as planned. */
+  struck() { const white = { ...this.balls[0] }; strike(white, this.plan); return white }
+
+  /** Plays the planned shot from the moment the white moves, and says at once how it ends. onDone runs when everything has stopped. */
+  shoot(white: Ball, onEvent: (e: Contact) => void, onDone: () => void) {
     this.guide.visible = this.hand.visible = false
     this.rate = 1
-    const rolling = this.balls.map(b => ({ ...b }))
-    strike(rolling[0], this.plan)
+    const rolling = [white, ...this.balls.slice(1)].map(b => ({ ...b }))
     const shot = simulate(rolling), end = Math.max(...[...shot.paths.values()].map(p => p[p.length - 1][2])) + 0.35
     // Starts below zero: the cue draws back and comes through first.
-    this.running = { shot, time: -0.5, at: new Map(), next: 0, end, onEvent, onDone: s => { this.balls = rolling; onDone(s) } }
+    this.running = { shot, time: -0.5, at: new Map(), next: 0, end, onEvent, onDone: () => { this.balls = rolling; onDone() } }
+    return { shot, after: rolling }
   }
+
+  /** Ends the shot that is playing, if there is one. */
+  finish() { const run = this.running; this.running = null; run?.onDone() }
 
   update(dt: number) {
     const run = this.running
@@ -188,6 +196,6 @@ export class Play {
       mesh.position.set(a[0] + (b[0] - a[0]) * k, R + a[3] + (b[3] - a[3]) * Math.min(1, t), a[1] + (b[1] - a[1]) * k)
       if (fall > 0) { mesh.position.y -= 5 * fall ** 2; mesh.visible = mesh.position.y > (gone!.type === 'off' ? -0.75 : -0.07) }
     }
-    if (run.time > run.end) { this.running = null; run.onDone(run.shot) }
+    if (run.time > run.end) this.finish()
   }
 }

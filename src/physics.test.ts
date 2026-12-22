@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { ball, equip, HALF_L, heading, lowestLift, R, simulate, strike, type Ball } from './physics'
 import { rack, restingSpeed } from './rules'
 import { firstContact, onward } from './world/play'
@@ -164,4 +164,15 @@ test('a ball that has stopped does not keep its spin for the next shot', () => {
   hit(balls[0], 0, 2)
   const spun = simulate([balls[0], top]).paths.get(2)!
   expect(Math.abs(spun[spun.length - 1][5])).toBeLessThan(1)
+})
+
+test('a shot uses no maths that browsers round differently', () => {
+  equip(true)
+  const balls = [ball(0, -0.5, 0.01), ball(1, 0.5, 0), ball(2, 0.56, 0.02)], exact = ['sqrt', 'abs', 'min', 'max', 'sign', 'ceil']
+  hit(balls[0], 0, 5, 0.3)
+  const spies = Object.getOwnPropertyNames(Math).filter(k => typeof Math[k as 'sin'] === 'function' && !exact.includes(k)).map(k => vi.spyOn(Math, k as 'sin'))
+  const { events } = simulate(balls), used = spies.filter(s => s.mock.calls.length).map(s => s.getMockName())
+  vi.restoreAllMocks()
+  expect(new Set(events.map(e => e.type))).toContain('rail')
+  expect(used).toEqual([])
 })

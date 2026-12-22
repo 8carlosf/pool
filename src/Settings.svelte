@@ -49,7 +49,6 @@
           </button>
         {/each}
       </div>
-      {@render range('Sun position', look.sun, 1, 0.01, sun => (look = { ...look, sun }))}
       {#each SLIDERS as [key, label, max, step] (key)}{@render range(label, look.params[key], max, step, v => (look = { ...look, params: { ...look.params, [key]: v } }))}{/each}
       <button class="text-sm underline" onclick={() => pick(look.style)}>Reset style</button>
     </details>
