@@ -4,7 +4,7 @@ import { ball, heading, lowestLift, POCKETS, R, type Ball, type Contact } from '
 import { DEMOS, type Demo } from './demos'
 import { inviteTo, Link, newCode, type Aim, type Allowed, type Message } from './net'
 import type { View } from './render/view'
-import { answer, baulk, calls, canPlace, GAMES, groupName, judge, newState, rack, restingSpeed, STRAIGHT_TARGET, targets, type GameId, type State, type Verdict } from './rules'
+import { answer, baulk, calls, canPlace, GAMES, groupName, judge, newState, rack, STRAIGHT_TARGET, targets, type GameId, type State, type Verdict } from './rules'
 import { Sound, SOUND_START, type SoundSettings } from './sound'
 import { firstContact, type Guide } from './world/play'
 
@@ -20,7 +20,7 @@ export const speedOf = (power: number) => power ** 2 * TOP_SPEED
 export const MISCUE = 0.5
 export const MAX_LIFT = 1.4
 
-const neutral = (breaking: boolean): Touch => ({ side: 0, top: 0, lift: 0, power: breaking ? 0.92 : powerOf(restingSpeed()) })
+const neutral = (breaking: boolean): Touch => ({ side: 0, top: 0, lift: 0, power: breaking ? 0.92 : 0.42 })
 const KEY = 'pool', MATCH = 'pool-match'
 const saved = (): Partial<Setup> => { try { return JSON.parse(localStorage.getItem(KEY) ?? '{}') } catch { return {} } }
 /** Saves can be from before a setting changed: guide and sound were once on or off, and an opponent may have left. */

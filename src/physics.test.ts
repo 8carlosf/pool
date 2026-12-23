@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { ball, equip, HALF_L, heading, lowestLift, R, simulate, strike, type Ball } from './physics'
-import { rack, restingSpeed } from './rules'
+import { rack } from './rules'
 import { firstContact, onward } from './world/play'
 
 const hit = (b: Ball, angle: number, speed: number, side = 0, top = 0, lift = 0) => strike(b, { angle, speed, side, top, lift })
@@ -54,17 +54,6 @@ test('a steep hard shot jumps a ball, a level one hits it', () => {
   const contacts = (lift: number) => { const b = ball(0, -0.3, 0); hit(b, 0, 4, 0, 0, lift); return simulate([b, ball(1, 0, 0)], 0.25).events.filter(e => e.type === 'ball').length }
   expect(contacts(0)).toBe(1)
   expect(contacts(0.8)).toBe(0)
-})
-
-test('the resting power crosses the table the long way and comes a quarter back', () => {
-  for (const british of [true, false]) {
-    equip(british)
-    const b = ball(0, -HALF_L + R, 0)
-    hit(b, 0, restingSpeed())
-    simulate([b])
-    expect(b.x).toBeGreaterThan(HALF_L / 2 - 0.15)
-    expect(b.x).toBeLessThan(HALF_L / 2 + 0.15)
-  }
 })
 
 test('the cue rises over the rail and over a ball behind the white', () => {

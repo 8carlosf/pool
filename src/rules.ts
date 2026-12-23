@@ -14,8 +14,6 @@ export const GAMES: Record<GameId, { name: string; about: string; british: boole
   practice: { name: 'Practice', about: 'No turns or fouls, and demo shots to watch and copy.', british: true },
 }
 export const STRAIGHT_TARGET = 25
-/** From one end of the table to the other and a quarter of the way back. */
-export const restingSpeed = () => 1.1 * Math.sqrt(HALF_L)
 
 export interface State {
   game: GameId
