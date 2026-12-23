@@ -18,7 +18,7 @@ export const powerOf = (speed: number) => Math.sqrt(speed / TOP_SPEED)
 export const speedOf = (power: number) => power ** 2 * TOP_SPEED
 /** Further from the middle than this and a real tip slips off. */
 export const MISCUE = 0.5
-export const MAX_LIFT = 1.4
+export const MAX_LIFT = 64 * Math.PI / 180
 
 const neutral = (breaking: boolean): Touch => ({ side: 0, top: 0, lift: 0, power: breaking ? 0.92 : 0.42 })
 const KEY = 'pool', MATCH = 'pool-match'

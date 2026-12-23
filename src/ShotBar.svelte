@@ -47,8 +47,8 @@
   <div style:grid-area="lift" class="well relative w-20 touch-none max-[22rem]:w-15 sm:w-24 {dim}" {@attach drag(swing)} role="slider" tabindex="0" aria-label="Cue angle" aria-valuemin="0" aria-valuemax={deg(MAX_LIFT)} aria-valuenow={deg(game.lift)} aria-valuetext="{deg(game.lift)} degrees"
     onkeydown={keys({ ArrowUp: () => game.set({ lift: game.lift + 0.05 }), ArrowDown: () => game.set({ lift: game.touch.lift - 0.05 }) })}>
     <svg viewBox="0 0 100 100" class="h-full w-full">
-      <path d="M 14 84 A 72 72 0 0 1 86 12" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3" />
-      {#each [0, 15, 30, 45, 60, 75, 90] as a (a)}<path d="M {tip(a / 57.3, 72)} L {tip(a / 57.3, 64)}" stroke="currentColor" stroke-opacity=".45" stroke-width="2.5" />{/each}
+      <path d="M 14 84 A 72 72 0 0 1 {tip(MAX_LIFT, 72)}" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="3" />
+      {#each [0, 15, 30, 45, 60] as a (a)}<path d="M {tip(a / 57.3, 72)} L {tip(a / 57.3, 64)}" stroke="currentColor" stroke-opacity=".45" stroke-width="2.5" />{/each}
       {#if mark}<path d="M {tip(Math.max(mark.lift, 0.085), 74)} L {tip(Math.max(mark.lift, 0.085), 24)}" stroke="currentColor" stroke-opacity=".22" stroke-width="5" stroke-linecap="round" />{/if}
       <path d="M {tip(game.lift, 74)} L {tip(game.lift, 14)}" stroke="var(--color-gold)" stroke-width="7" stroke-linecap="round" />
       <path d="M {tip(game.lift, 74)} L {tip(game.lift, 50)}" stroke="var(--color-red)" stroke-width="7" stroke-linecap="round" />
